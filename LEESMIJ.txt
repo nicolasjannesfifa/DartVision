@@ -1,0 +1,11 @@
+DARTVISION V0.2 — eerste experimentele versie
+
+1. Open index.html op je Mac om de scoremotor en handmatige invoer te testen.
+2. Voor de iPhone-camera: host de inhoud van deze map op een statische HTTPS-site (bijvoorbeeld GitHub Pages). Open de HTTPS-link in Safari. Een bestand in Bestanden of een gewone HTTP-link naar het IP-adres van je Mac is geen betrouwbare manier om camera-toegang te krijgen.
+3. In Safari: Deel > Zet op beginscherm > Open als webapp (indien beschikbaar).
+4. Plaats de telefoon vast, schuin naast het bord, zodat de dartschacht en de tip goed zichtbaar zijn. Vermijd schaduwen. Start de camera.
+5. Stel de digitale zoom in met de schuifregelaar of +/− (1×–3×). Houd de volledige double-ring zichtbaar, liefst met een kleine marge. Het zichtbare beeld en het herkenningsbeeld gebruiken dezelfde uitsnede. Iedere zoomwijziging wist de camerakalibratie en vereist opnieuw een leeg-bordreferentie; je wedstrijdscore blijft behouden. Verander de zoom niet tijdens een beurt. Kalibreer met de geometrische 12, 3, 6, 9-uurposities op de buitenrand van de double-ring. 12 uur ligt midden boven D20. Leg het lege bord vast. Kies de richting waarin de flights doorgaans wijzen in het camerabeeld.
+6. Start het spel (501/301/701/Cricket; mens of bot). Gooi een dart, wacht op herkenning, gooi de volgende. Haal de darts eruit om automatisch de beurt te wisselen. Bij een gemiste dart gebruik Miss; bij drie volledig gemiste darts Beurt klaar. Na winst start je een nieuwe leg via Volgende leg.
+7. Bij verkeerde detectie: Ongedaan maken, daarna juiste score handmatig invoeren. Bij een onzekere tip kun je op Tip handmatig aanwijzen drukken en de fysieke tip in het camerabeeld tikken.
+
+Beperkingen: eerste prototype, geen getraind AI-model. Gebruikt beeldverschillen, vierpunts-perspectiefcorrectie en schatting van het uiteinde van een dart. Overlap, schaduwen, belichtingsverandering en bijna frontale camerahoek kunnen fouten veroorzaken. Leegborddetectie is eveneens experimenteel. Bounce-outs en volledige misses zijn niet automatisch betrouwbaar te tellen. Botniveaus zijn voorlopige spreidingsparameters, geen gemeten averages. Camerabeeld blijft lokaal; geen servers voor analyse. De app is niet gehost of op fysieke iPhone getest. Wedstrijdhistoriek is alleen voor de lopende sessie.
