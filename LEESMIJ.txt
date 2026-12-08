@@ -1,11 +1,11 @@
-DARTVISION V0.6 — automatisch starten zonder tweede aanraking (bèta)
+DARTVISION V0.7 — automatische herkenning van verwijderde darts (bèta)
 
-UPDATE: Upload alle zeven bestanden in deze map naar de hoofdmap van je bestaande GitHub-repository. Commit changes. Controleer de deployment via Actions. Sluit de iPhone-webapp volledig af en open dezelfde link. Controleer V0.6.
+UPDATE: Upload alle zeven bestanden in deze map naar de hoofdmap van je bestaande GitHub-repository. Commit changes. Controleer de deployment via Actions. Sluit de iPhone-webapp volledig af en open dezelfde link. Controleer V0.7.
 
-TEST: Zet ringverlichting aan. Maak het bord volledig leeg (20 bovenaan). Kies spel en Start met camera. Geef cameratoestemming indien nodig; stel zoom/hoek in. Laat de telefoon los. De app kalibreert, telt 3 seconden stabiel beeld af en controleert de bordgeometrie nogmaals. Bij beweging start het aftellen opnieuw. Wacht op GO en het scorebord voor je gooit. De app legt direct bij GO een nieuw referentiebeeld vast (mediaan van de laatste vijf stabiele beelden). Geen tweede startknop.
+TEST: Zet ringverlichting aan, begin met leeg bord, kies Start met camera en wacht op GO. Speel meerdere beurten zonder telefoon aan te raken. Verwijder de darts en wacht op de automatische beurtwissel.
 
-Bij een fout: stuur een screenshot van de cameramelding of Live detectietest op het scorebord. Gooi eerst één dart en wacht een paar seconden.
+NIEUW: Per geregistreerde dart wordt een beperkt lokaal beeldprofiel bijgehouden. De app controleert of die veranderingen verdwenen zijn, ook als er kleine verspreide beeldafwijkingen overblijven. Bij bevestigde verwijdering wordt het referentiebeeld vernieuwd. Gedeeltelijke verwijdering wordt niet als nieuwe dart gescoord zolang er herkenbaar bewijs van verwijdering is. Leegstand moet meerdere stabiele frames en minimaal 850 ms bevestigd zijn; geen blinde automatische beurtwisseling op basis van een timeout. Diagnostiek toont per geregistreerde dart welk deel van het beeldprofiel verdwenen lijkt.
 
-BEPERKINGEN: De startcontrole gebruikt hogere drempels voor normale cameraruis dan de dartdetectie. Geen AI-model; een leeg bord bij kalibratie blijft noodzakelijk en wordt niet zelfstandig gegarandeerd. De bestaande dartdetectie blijft experimenteel en kan echte darts missen of verkeerd scoren. Volledig onzichtbare missers/bounce-outs vereisen mogelijk handmatige invoer. Automatische herkalibratie is geen garantie tegen alle kleine camerabewegingen. Beeldverwerking lokaal.
+BEPERKINGEN: Geen AI-model; echte darts kunnen gemist of verkeerd gescoord worden. Grote camera-/lichtveranderingen, overlappende darts of niet-herkende darts kunnen leegstand nog blokkeren of verkeerd doen inschatten. Onzichtbare missers/bounce-outs en volgende legs kunnen handmatige bediening vereisen. Begin met een leeg bord. Beeldverwerking lokaal.
 
-GETEST: mobiele Chromium-simulatie met fotocamerastream: automatische kalibratie en start zonder tweede druk; synthetische pixeltests: beweging reset aftellen, kleine ruis blokkeert start niet, geen score vóór GO, drie dartregistraties, geen dubbeltelling, verwijderen en botbeurt, handmatige invoer en undo. Geen fysieke iPhone getest.
+GETEST: Chromium met synthetische cameraframes: automatische start, beweging reset aftellen, kleine ruis, drie dartregistraties, geen dubbeltelling, meerdere beurten, gedeeltelijke verwijdering, verspreide restafwijkingen, referentie vernieuwen, botbeurt en undo. Geen fysieke iPhone getest.
