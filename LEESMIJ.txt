@@ -1,2 +1,6 @@
-DartVision V0.16 – Onafhankelijk noodherstel
-Upload alle zeven bestanden. Bevestig noodherstel uitsluitend als alle darts werkelijk verwijderd zijn. Noodherstel gebruikt een nieuwe stabiele bordgeometrie zonder de oude leegbordvergelijking. Bij een niet-herkend bord blijft de wedstrijd bewaard en verschijnt een concrete status. Automatische scoreherkenning en normale beurtwisseling ongewijzigd. Praktijktest op iPhone vereist.
+DartVision V0.17 – Home & Saved Games
+Upload alle zeven bestanden naar dezelfde GitHub-repository. Controleer V0.17 bovenaan.
+Nieuw: homepage, meerdere opgeslagen wedstrijden, pauzemenu, hervatten/verwijderen, afgeronde wedstrijden met beurthistoriek, standaard spelersnaam en gesproken scores.
+Pauzeren stopt de camera en bot. Bij hervatten met camera: verwijder eerst alle darts en bevestig; wacht op automatische kalibratie/GO. Geregistreerde darts blijven bewaard, ook midden in een beurt. Niet-geregistreerde worpen kunnen niet worden hersteld. Een afgeronde beurt wordt zo nodig afgesloten na kalibratie.
+Opslag: lokaal in de browser (localStorage), geen server of synchronisatie; de laatste beschikbare V0.16-wedstrijd wordt eenmalig geïmporteerd, zonder de oude sleutel te verwijderen. Browsergegevens wissen kan wedstrijden verwijderen. Bij een opslagfout blijft de wedstrijd open wanneer je probeert te pauzeren.
+De V0.16-detectie, scoreclassificatie, normale beurtwisseling, noodherstel, bot en Cricket-regels zijn behouden. Alleen navigatie, opslag en camera-/bot-lifecycle bij pauzeren en hervatten zijn aangepast. Geen visuele redesign. Praktijktest op Mac/iPhone vereist.
