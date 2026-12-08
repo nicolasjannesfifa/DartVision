@@ -1,2 +1,2 @@
-DartVision V0.15 – Herstel na scorecorrectie
-Upload alle zeven bestanden naar GitHub Pages. Scoreherkenning en uiterlijk ongewijzigd. Herkalibratie vergelijkt een geometrisch getransformeerde referentie met een extra verschuivingsreferentie en tolereert beperkte draadrestanten. Noodherstel is ook tijdens herkalibratie beschikbaar; bevestig uitsluitend wanneer alle darts werkelijk verwijderd zijn. Praktijktest op iPhone vereist.
+DartVision V0.16 – Onafhankelijk noodherstel
+Upload alle zeven bestanden. Bevestig noodherstel uitsluitend als alle darts werkelijk verwijderd zijn. Noodherstel gebruikt een nieuwe stabiele bordgeometrie zonder de oude leegbordvergelijking. Bij een niet-herkend bord blijft de wedstrijd bewaard en verschijnt een concrete status. Automatische scoreherkenning en normale beurtwisseling ongewijzigd. Praktijktest op iPhone vereist.
