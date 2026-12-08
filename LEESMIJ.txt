@@ -1,3 +1,7 @@
+DartVision V0.11 – Removal / Recovery Fix
+
+Upload alle zeven bestanden naar GitHub Pages. V0.11 scheidt verwijderingsdetectie van geometriecontrole en vernieuwt de achtergrondcontrole bij bevestigd leeg bord. Geen geforceerde beurtwisseling op een timer. De app blijft experimenteel; stuur bij problemen het diagnoselog.
+
 DARTVISION V0.10 — detection & game flow (bèta)
 
 UPDATE: Pak de ZIP uit en upload alle zeven bestanden uit DartVision naar de hoofdmap van de bestaande GitHub-repository. Commit changes. Open dezelfde webapp opnieuw en controleer V0.10. De bestaande lokale wedstrijdopslag blijft compatibel met V0.9.
