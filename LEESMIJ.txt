@@ -1,3 +1,2 @@
-DartVision V0.14 – Scorecorrectie & beurtwisseling
-Upload alle zeven bestanden naar GitHub Pages.
-Na correctie: sla de drie darts op, verwijder ze en wacht op GO. Camera en scores zijn afzonderlijk. Beurt klaar vraagt het afsluiten aan, maar de bot wacht op een bevestigd leeg bord. Optioneel noodherstel: bevestig zelf dat het bord volledig leeg is; camera controleert daarna de stabiliteit en bordpositie. Geen automatische timer om een beurt te forceren. Scoreclassificatie en Cricket-indeling behouden. Fysieke iPhone-test vereist.
+DartVision V0.15 – Herstel na scorecorrectie
+Upload alle zeven bestanden naar GitHub Pages. Scoreherkenning en uiterlijk ongewijzigd. Herkalibratie vergelijkt een geometrisch getransformeerde referentie met een extra verschuivingsreferentie en tolereert beperkte draadrestanten. Noodherstel is ook tijdens herkalibratie beschikbaar; bevestig uitsluitend wanneer alle darts werkelijk verwijderd zijn. Praktijktest op iPhone vereist.
