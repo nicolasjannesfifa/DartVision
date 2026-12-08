@@ -48,56 +48,71 @@ const bluePixel=(f,i)=>{const j=i*3,r=f[j],g=f[j+1],b=f[j+2];return b>65&&b-r>28
 function connected(arr,w,h,gap=2){const set=new Set(arr),out=[];while(set.size){const first=set.values().next().value,q=[first];set.delete(first);for(let n=0;n<q.length;n++){const i=q[n],x=i%w,y=(i/w)|0;for(let dy=-gap;dy<=gap;dy++)for(let dx=-gap;dx<=gap;dx++){if(x+dx<0||x+dx>=w||y+dy<0||y+dy>=h)continue;const j=i+dx+dy*w;if(set.delete(j))q.push(j);}}if(q.length>=5)out.push(q);}return out.sort((a,b)=>b.length-a.length);}
 function blueObject(f,w,h,region){const arr=[];for(let i of region)if(bluePixel(f,i))arr.push(i);if(arr.length<Math.max(18,region.length*.00013))return false;return connected(arr,w,h,1).some(g=>g.length>=Math.max(18,region.length*.00013));}
 const quant=(a,q)=>{a.sort((x,y)=>x-y);return a[Math.floor((a.length-1)*q)];};
-function physical({frame:f,previous:ref,empty,w,h,region,previousAlignment:a,emptyAlignment:b,threshold:th,min,direction,strictBlue=false}){
- const raw=[],strong=new Set(),blues=new Set(),scale=Math.max(.65,Math.min(w,h)/540),t=Math.max(12,Math.round(th*.70)),rad=scale>1.3?2:1;
- function distance(i,ref,al,neighbour=false){const x=i%w,y=(i/w)|0,j=i*3,px=x-al.dx,py=y-al.dy;if(px<0||px>=w||py<0||py>=h)return 0;let best=255,rr=neighbour?rad:0;for(let dy=-rr;dy<=rr;dy++)for(let dx=-rr;dx<=rr;dx++){const xx=px+dx,yy=py+dy;if(xx<0||xx>=w||yy<0||yy>=h)continue;const k=(yy*w+xx)*3,v=Math.max(Math.abs(f[j]-ref[k]-al.o[0]),Math.abs(f[j+1]-ref[k+1]-al.o[1]),Math.abs(f[j+2]-ref[k+2]-al.o[2]));if(v<best)best=v;}return best;}
- // Only pixels not explained by the old board or the previous occupied board.
- for(let i of region){const d=distance(i,ref,a);if(d<t)continue;const e=distance(i,empty,b);if(e<t)continue;const n=distance(i,ref,a,true),ne=distance(i,empty,b,true);if(n>=Math.max(9,t*.63)&&ne>=Math.max(9,t*.63)){raw.push(i);if(n>=Math.max(15,t)&&ne>=Math.max(15,t))strong.add(i);if(bluePixel(f,i))blues.add(i);}}
- const minBlue=Math.max(5,Math.round(5*scale*scale)),hasBlue=blues.size>=minBlue;
- if(raw.length<Math.max(10,min*.55))return {candidates:[],hasBlue,note:'Geen nieuw fysiek silhouet'};
- if(raw.length>region.length*.10)return {candidates:[],hasBlue,note:'Te veel verspreide beeldverandering'};
- const groups=connected(raw,w,h,Math.max(2,Math.round(2*scale))),candidates=[];
- for(const group of groups.slice(0,12)){
-  if(group.length<Math.max(12,min*.55))continue;
-  const pts=group.map(i=>({i,x:i%w,y:(i/w)|0})), solid=pts.filter(p=>strong.has(p.i)), colored=pts.filter(p=>blues.has(p.i));
-  if(solid.length<Math.max(8,min*.36,group.length*.23))continue;
-  const hasColor=colored.length>=minBlue;if(strictBlue&&!hasColor)continue;
-  let mx=0,my=0;for(let p of pts){mx+=p.x;my+=p.y;}mx/=pts.length;my/=pts.length;
-  let xx=0,yy=0,xy=0;for(let p of pts){xx+=(p.x-mx)**2;yy+=(p.y-my)**2;xy+=(p.x-mx)*(p.y-my);}
-  if(xx+yy<1)continue;let angle=.5*Math.atan2(2*xy,xx-yy),ux=Math.cos(angle),uy=Math.sin(angle),anisotropy=Math.hypot(xx-yy,2*xy)/(xx+yy);
-  if(anisotropy<.26)continue;
-  if(hasColor){let bx=0,by=0;for(let p of colored){bx+=p.x;by+=p.y;}bx/=colored.length;by/=colored.length;let n=pts.filter(p=>!blues.has(p.i));if(n.length<Math.max(8,min*.3))continue;let sx=n.reduce((v,p)=>v+p.x,0)/n.length,sy=n.reduce((v,p)=>v+p.y,0)/n.length;
-   if(Math.hypot(bx-sx,by-sy)<7*scale)continue;
-   if((bx-sx)*ux+(by-sy)*uy<0){ux=-ux;uy=-uy;}
-   // The blue flight must actually be on the back of this same shaft.
-   if(((bx-sx)*ux+(by-sy)*uy)/Math.hypot(bx-sx,by-sy)<.55)continue;
-  }else if(direction&&ux*direction[0]+uy*direction[1]<0){ux=-ux;uy=-uy;}
-  const coords=pts.map(p=>({...p,t:p.x*ux+p.y*uy,n:-p.x*uy+p.y*ux})).sort((a,b)=>a.t-b.t);
-  let lo=quant(coords.map(p=>p.t),.005),hi=quant(coords.map(p=>p.t),.985),len=hi-lo;
-  if(len<Math.max(10,12*scale))continue;
-  const band=(l,r)=>coords.filter(p=>p.t>=lo+len*l&&p.t<=lo+len*r),width=p=>p.length>3?quant(p.map(q=>q.n),.9)-quant(p.map(q=>q.n),.1):0;
-  let front=band(-.04,.24),middle=band(.16,.55),rear=band(.68,1.04),fw=width(front),mw=width(middle),rw=width(rear);
-  if(!hasColor&&!direction){if(rw<fw){ux=-ux;uy=-uy;for(let p of coords){p.t=-p.t;p.n=-p.n;}coords.reverse();[lo,hi]=[-hi,-lo];front=band(-.04,.24);middle=band(.16,.55);rear=band(.68,1.04);fw=width(front);mw=width(middle);rw=width(rear);}if(rw<Math.max(4*scale,fw*1.35))continue;}
-  if(direction&&ux*direction[0]+uy*direction[1]<.15&&!hasColor)continue;
-  if(front.length<4||middle.length<5||rear.length<4)continue;
-  const shaft=band(0,.55).filter(p=>!blues.has(p.i));if(shaft.length<Math.max(8,min*.33))continue;
-  const bins=new Set(shaft.map(p=>Math.floor((p.t-lo)/Math.max(1,scale))));
-  if(bins.size<Math.max(5,len/scale*.23))continue;
-  if(fw>Math.max(7*scale,len*.26)||mw>Math.max(9*scale,len*.31))continue;
-  if(hasColor){const tail=colored.filter(p=>p.x*ux+p.y*uy>=lo+len*.48).length;if(tail<colored.length*.68)continue;}
-  else { // Reject uniform thin wire/edge and shapeless changes.
-   if(Math.max(mw,rw)<Math.max(3.2*scale,fw*1.15)||Math.max(mw,rw)<3.2*scale)continue;
-   if(rw<Math.max(4*scale,fw*1.25)&&mw<Math.max(4*scale,fw*1.45))continue;
+// V0.20: strong object seeds and weak, directional steel-tip evidence are separate.
+// A flight is a positive cue, never a prerequisite. Coordinates remain in the camera plane.
+function physical({frame:f,previous:ref,empty,w,h,region,previousAlignment:a,emptyAlignment:b,threshold:th,min,direction,preferBlue=false}){
+ const scale=Math.max(.65,Math.min(w,h)/540),t=Math.max(11,th*.66),weak=Math.max(5,th*.30),size=w*h;
+ const raw=[],color=[],strength=new Uint8Array(size),support=new Uint8Array(size),isBlue=new Uint8Array(size);
+ function dist(i,r,al,rad=0){let x=i%w-al.dx,y=(i/w|0)-al.dy,j=i*3,best=255;if(x<0||x>=w||y<0||y>=h)return 0;for(let dy=-rad;dy<=rad;dy++)for(let dx=-rad;dx<=rad;dx++){let xx=x+dx,yy=y+dy;if(xx<0||xx>=w||yy<0||yy>=h)continue;let k=(yy*w+xx)*3;best=Math.min(best,Math.max(Math.abs(f[j]-r[k]-al.o[0]),Math.abs(f[j+1]-r[k+1]-al.o[1]),Math.abs(f[j+2]-r[k+2]-al.o[2])));}return best;}
+ for(let i of region){let d=Math.min(dist(i,ref,a),dist(i,empty,b));if(d<weak)continue;strength[i]=d;let blue=bluePixel(f,i);if(blue){isBlue[i]=1;let x=i%w-a.dx,y=(i/w|0)-a.dy;if(x>=0&&x<w&&y>=0&&y<h&&bluePixel(ref,y*w+x))blue=false;}
+  if(d<t&&!blue)continue;let n=Math.min(dist(i,ref,a,1),dist(i,empty,b,1));support[i]=n;
+  if(n>=Math.max(7,t*.52)||blue&&d>=t){raw.push(i);if(blue&&d>=t)color.push(i);}
+ }
+ const hasBlue=color.length>=Math.max(5,5*scale*scale),candidates=[];
+ if(raw.length<Math.max(8,min*.33))return {candidates,hasBlue,note:'Geen nieuw fysiek silhouet'};
+ if(raw.length>region.length*.12)return {candidates,hasBlue,note:'Te veel verspreide beeldverandering'};
+ const gap=Math.max(2,Math.round(3*scale)),groups=connected(raw,w,h,gap),blueGroups=connected(color,w,h,Math.max(1,Math.round(scale)));
+ const pt=i=>({i,x:i%w,y:i/w|0});
+ const center=ps=>[ps.reduce((s,p)=>s+p.x,0)/ps.length,ps.reduce((s,p)=>s+p.y,0)/ps.length];
+ function axis(ps){let [x,y]=center(ps),xx=0,yy=0,xy=0;for(let p of ps){xx+=(p.x-x)**2;yy+=(p.y-y)**2;xy+=(p.x-x)*(p.y-y);}let ang=.5*Math.atan2(2*xy,xx-yy);return {x,y,ux:Math.cos(ang),uy:Math.sin(ang),shape:Math.hypot(xx-yy,2*xy)/Math.max(1,xx+yy)};}
+ const width=ps=>ps.length>3?quant(ps.map(p=>p.n),.9)-quant(ps.map(p=>p.n),.1):0;
+ function evaluate(group,flight=null){
+  if(group.length<Math.max(9,min*.38))return;
+  let pts=group.map(pt),colored=flight?flight.map(pt):pts.filter(p=>isBlue[p.i]),shaft=pts.filter(p=>!isBlue[p.i]),hasColor=colored.length>=Math.max(5,4*scale*scale);
+  if(shaft.length<Math.max(7,min*.25))return;
+  let ax=axis(shaft),all=axis(pts),ux=ax.ux,uy=ax.uy;if(ax.shape<.30){ux=all.ux;uy=all.uy;}if(Math.max(ax.shape,all.shape)<.25)return;
+  let fc=hasColor?center(colored):null,sc=center(shaft);
+  if(fc){let vx=fc[0]-sc[0],vy=fc[1]-sc[1],l=Math.hypot(vx,vy);if(l<5*scale)return;if(vx*ux+vy*uy<0){ux=-ux;uy=-uy;}
+   if((vx*ux+vy*uy)/l<.58){ux=vx/l;uy=vy/l;}
   }
-  // Use the narrow forward end, not the centroid of the flight or barrel.
-  const tipBand=shaft.filter(p=>p.t<=lo+Math.max(2.4*scale,len*.075));if(tipBand.length<2)continue;
-  const tipT=quant(tipBand.map(p=>p.t),.20),tipN=quant(tipBand.map(p=>p.n),.5);
-  const x=ux*tipT-uy*tipN,y=uy*tipT+ux*tipN;
-  const score=(hasColor?4:0)+anisotropy+Math.min(1.5,solid.length/group.length)+Math.min(1,bins.size/(len/scale*.55))+.2*Math.min(2,len/(20*scale));
-  candidates.push({x,y,group,blue:colored.length,score,shaft:shaft.length,shift:[b.dx,b.dy]});
+  let projected=shaft.map(p=>({...p,t:p.x*ux+p.y*uy,n:-p.x*uy+p.y*ux}));let lo=quant(projected.map(p=>p.t),.015),hi=quant(projected.map(p=>p.t),.985),len=hi-lo;
+  if(len<Math.max(7,8*scale))return;
+  if(!fc){let front=projected.filter(p=>p.t<lo+len*.28),rear=projected.filter(p=>p.t>hi-len*.28),fw=width(front),rw=width(rear);
+   let shapeKnown=Math.abs(fw-rw)>1.3*scale&&Math.max(fw,rw)>Math.min(fw,rw)*1.3;
+   if(!shapeKnown&&(!direction||Math.abs(ux*direction[0]+uy*direction[1])<.28))return;
+   if(direction&&Math.abs(ux*direction[0]+uy*direction[1])>=.55?ux*direction[0]+uy*direction[1]<0:fw>rw){ux=-ux;uy=-uy;for(let q of projected){q.t=-q.t;q.n=-q.n;}[lo,hi]=[-hi,-lo];}
+  }
+  // Fit the center line to non-blue shaft/barrel, avoiding a displaced broad flight.
+  let n0=quant(projected.map(p=>p.n),.5),near=projected.filter(p=>Math.abs(p.n-n0)<=Math.max(3*scale,len*.13));if(near.length<7)return;
+  lo=quant(near.map(p=>p.t),.01);hi=quant(near.map(p=>p.t),.99);len=hi-lo;if(len<7*scale)return;
+  let bins=new Set(near.map(p=>Math.floor((p.t-lo)/Math.max(1,scale))));if(bins.size<Math.max(5,len/scale*.28))return;
+  let bw=width(near.filter(p=>p.t>lo+len*.20&&p.t<lo+len*.85));
+  if(!fc&&bw<Math.max(2.4*scale,2.1))return; // reject uniform thin wires without flight or barrel
+  if(width(projected)>Math.max(12*scale,len*.70))return;
+  let end=near.filter(p=>p.t<=lo+Math.max(2.2*scale,len*.10));if(!end.length)return;
+  let nt=quant(end.map(p=>p.n),.5),baseT=quant(end.map(p=>p.t),.15),tipT=baseT,tipN=nt;
+  // Walk past the barrel along the projected shaft. Thin steel pixels are not required
+  // to survive the neighbourhood filter. Require consecutive local evidence, never
+  // an unconditional length offset. Stop after a short gap or at the search limit.
+  let trace=[],last=0,miss=0,run=0,maxRun=0,limit=Math.min(48*scale,Math.max(7*scale,len*.70)),half=Math.max(1,Math.round(scale*1.5));
+  for(let k=1;k<=limit;k++){let tt=baseT-k,best=0,bn=nt,bi=-1;
+   for(let j=-half;j<=half;j++){let nn=nt+j,x=Math.round(ux*tt-uy*nn),y=Math.round(uy*tt+ux*nn);if(x<0||x>=w||y<0||y>=h)continue;let i=y*w+x,v=strength[i];if(isBlue[i])continue;if(v>best){best=v;bn=nn;bi=i;}}
+   if(best>=weak&&bi>=0){trace.push(bi);last=k;tipN=bn;run++;maxRun=Math.max(run,maxRun);miss=0;}else{run=0;if(++miss>Math.max(2,Math.round(2*scale)))break;}
+  }
+  if(last>=2&&maxRun>=2&&trace.length>=Math.max(2,last*.62)){tipT=baseT-last;tipN=nt;}else{trace=[];tipN=nt;}
+  let x=ux*tipT-uy*tipN,y=uy*tipT+ux*tipN,baseX=ux*baseT-uy*nt,baseY=uy*baseT+ux*nt;
+  let score=(fc?3+(preferBlue?.5:0):0)+Math.max(ax.shape,all.shape)+Math.min(1.5,bins.size/(len/scale*.60))+.35*Math.min(2,len/(20*scale))+(trace.length?.4:0);
+  candidates.push({x,y,baseX,baseY,flightX:fc?.[0]??null,flightY:fc?.[1]??null,group:[...new Set([...group,...trace])],blue:colored.length,score,shaft:near.length,trace:trace.length,shift:[b.dx,b.dy]});
+ }
+ for(let g of groups.slice(0,14))evaluate(g);
+ // Reconnect a new flight with a nearby separate barrel/shaft. This also helps
+ // clustered darts where the temporal difference exposes only part of the dart.
+ for(let bg of blueGroups.slice(0,8)){if(bg.length<Math.max(5,4*scale*scale))continue;let fc=center(bg.map(pt));if(candidates.some(c=>c.flightX!==null&&Math.hypot(c.flightX-fc[0],c.flightY-fc[1])<7*scale))continue;
+  let options=groups.filter(g=>g.length>=8).map(g=>{let non=g.filter(i=>!isBlue[i]);if(non.length<7)return null;let ps=non.map(pt),ax=axis(ps),c=center(ps),d=Math.hypot(c[0]-fc[0],c[1]-fc[1]),perp=Math.abs((fc[0]-c[0])*ax.uy-(fc[1]-c[1])*ax.ux);return {g,non,d,perp,shape:ax.shape};}).filter(q=>q&&q.d>=5*scale&&q.d<=100*scale&&q.perp<=Math.max(5*scale,q.d*.28)&&q.shape>.38).sort((a,b)=>a.d+a.perp*3-b.d-b.perp*3);
+  if(options.length)evaluate([...new Set([...options[0].non,...bg])],bg);
  }
  candidates.sort((a,b)=>b.score-a.score||b.group.length-a.group.length);
- return {candidates,hasBlue,note:candidates.length?'Fysieke dartvorm gevonden':hasBlue?'Flight gezien · dartpunt nog niet betrouwbaar':'Beeldverschil zonder overtuigende dartvorm'};
+ return {candidates,hasBlue,note:candidates.length?'Dartvorm + puntspoor gevonden':hasBlue?'Flight gezien · zoek naar schacht/punt':'Geen overtuigende fysieke dartvorm'};
 }
 root.DartBoardVision={detect,physical,blueObject};if(typeof module!=='undefined')module.exports={detect,physical,blueObject};
 })(typeof window==='undefined'?globalThis:window);
