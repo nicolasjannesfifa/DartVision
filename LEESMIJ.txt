@@ -1,3 +1,7 @@
+DartVision V0.18 – Wide Camera patch
+Upload alle zeven bestanden. Bestaande wedstrijdopslag blijft behouden.
+Nieuw: 0,5× bronzoom en 1× hoofdcamera tijdens kalibratie, alleen wanneer de browser/camera die bronzoom ondersteunt. Bij niet-ondersteunde zoom: gebruik macOS Video-menu (Middelpunt → Ultra Wide of handmatige kadering) en kalibreer opnieuw. De digitale zoom blijft 1–3×. Geen wijziging aan spelmotor, dartherkenning, beurtwisseling, dartbot of opslag. Werkelijke lensondersteuning moet op de Mac/iPhone worden getest.
+
 DartVision V0.17 – Home & Saved Games
 Upload alle zeven bestanden naar dezelfde GitHub-repository. Controleer V0.17 bovenaan.
 Nieuw: homepage, meerdere opgeslagen wedstrijden, pauzemenu, hervatten/verwijderen, afgeronde wedstrijden met beurthistoriek, standaard spelersnaam en gesproken scores.
