@@ -1,24 +1,24 @@
-DARTVISION V0.4 — experimentele bèta
+DARTVISION V0.5 — startcontrole en dartdetectie (experimenteel)
 
 UPDATE
-1. Pak de zip uit. Open de map DartVision.
-2. Upload alle ZEVEN bestanden in die map naar de hoofdmap van je bestaande GitHub-repository (ook het nieuwe vision.js-bestand).
-3. Commit changes. Controleer de deployment via Actions en open daarna je bestaande app-link opnieuw in Safari. Controleer bovenaan V0.4. Sluit indien nodig de webapp volledig en heropen ze.
+Pak de ZIP uit. Upload alle zeven bestanden in de map DartVision naar de hoofdmap van je bestaande GitHub-repository. Commit changes. Controleer de deployment via Actions. Sluit de iPhone-webapp volledig af en open de bestaande link opnieuw. Controleer bovenaan V0.5. De service-worker-cache is vernieuwd.
 
-EERSTE TEST
-- Schakel de Corona Vision-ringverlichting in. De 20 moet bovenaan staan.
-- Begin met een volledig leeg dartbord; de app kan nog niet zelfstandig garanderen dat het bord leeg is.
-- Kies Spel > Start met camera en geef cameratoestemming.
-- Zorg dat de volledige double-ring zichtbaar is. Volg de camerafeedback (in-/uitzoomen, dichterbij/verder weg, hoek aanpassen).
-- De app zoekt de rode/groene double- en triple-ringen, stabiliseert de geometrie over drie scans en maakt een referentiebeeld. Tik pas op Start spelen wanneer de app klaar is.
-- Gooi eerst één dart, wacht op registratie en vergelijk het resultaat. Verwijder alle darts en controleer de beurtwissel.
-- Miss en Beurt klaar zijn beschikbaar voor worpen die de camera niet kan waarnemen. Undo werkt binnen de huidige menselijke beurt; correctie van eerdere beurten is nog niet geïmplementeerd.
-- Bij een probleem: Camera > Geavanceerd / diagnose. Maak een screenshot met de meldingen. Handmatige kalibratie blijft als fallback beschikbaar.
+TEST
+1. Zet de ringverlichting aan en begin met een volledig leeg bord, 20 bovenaan. Kies Spel > Start met camera.
+2. Laat automatisch kalibreren. Controleer of de groene overlay op de double-, triple- en bull-ringen en sectorgrenzen ligt. Wacht op Klaar om te spelen. Kalibratie registreert geen darts.
+3. Druk Start spelen. Wacht tot GO! Gooi één dart. De startcontrole verifieert dat het beeld nog overeenkomt met de lege-bordreferentie. Bij een verandering: verwijder de darts/hand of kalibreer opnieuw.
+4. Gooi één dart, wacht enkele seconden. Controleer de score en de live detectietest op het scorebord. Als de dart niet wordt geregistreerd: laat de dart zitten en maak een screenshot met de diagnose, plus een screenshot van het camerabeeld. Gooi nog geen tweede dart voordat de eerste is herkend.
+5. Herhaal voor volgende darts. Verwijder alle darts en wacht tot de app automatisch de beurt wisselt. Miss/Beurt klaar blijven beschikbaar voor onzichtbare missers en bounce-outs.
 
-TECHNIEK EN BEPERKINGEN
-Automatische bordkalibratie gebruikt lokale kleur- en geometrieanalyse, geen getraind AI-model. De scorekaart gaat uit van een standaard rood/groen dartbord met 20 recht bovenaan; cijferherkenning/OCR is niet geïmplementeerd. De camerahoekfeedback is een geometrische schatting, geen exacte hoekmeting. Andere groene/rode objecten, schaduwen, extreme hoek, rotatie, trillingen en onvolledige belichting kunnen de herkenning verstoren. Dartpunten worden nog experimenteel herkend via beeldverschillen en silhouetanalyse. De app kan een dart missen of verkeerd scoren. Start met een leeg bord. Herkalibratie gebeurt bij zoomwijziging of handmatige herscan; beperkte verplaatsingscontrole bij een leeg bord. Een volledige misser of bounce-out kan onzichtbaar zijn; registreer indien nodig met Miss of Beurt klaar. Na een gewonnen leg kan Volgende leg nodig zijn. Er is geen online multiplayer of cloudopslag. Alles draait lokaal.
+VERANDERINGEN
+- Scoreherkenning wordt pas geactiveerd na Start spelen en lege-bordcontrole, niet tijdens kalibratie.
+- Een nieuw spel begint met een nieuwe kalibratie; herkalibratie pauzeert de cameradetectie.
+- Medianen voor globale RGB-belichtingsverschillen, gegroepeerde verschilpixels en drie opeenvolgende consistente dartkandidaten.
+- Live diagnose op het scorebord (fase, frames, beweging, gewijzigde pixels, geregistreerde darts en laatste gebeurtenis); melding bij stilstaand camerabeeld.
+- Kalibratie-overlay toont scoringsringen en sectorgrenzen voor visuele controle. Het geometrische kalibratiealgoritme is verder gelijk aan V0.4.
 
 GETEST
-- JavaScript syntax en een gesimuleerde mobiele Chromium-sessie: spelmotor (501, invoer, undo, botbeurt), navigatie en automatische kalibratie via gesimuleerd camerabeeld.
-- Bordherkenning op een close-up van de Winmau Blade 5 en softwarematig perspectiefvervormde varianten. Zeer schuine en lege beelden zijn geweigerd in de tests.
-- Niet getest op fysieke iPhone of echte dartworpen. De gebruikte foto bevatte darts; die diende uitsluitend als geometrische test, niet als bewijs voor lege-borddetectie of correcte scores.
+JavaScript-syntaxis; mobiele Chromium-simulatie met foto-camerastream: automatische kalibratie en expliciete start; aparte synthetische pixeltests: geen registratie vóór start, blokkering start bij afwijkend beeld, één registratie zonder dubbeltelling, drie darts, leeg bord en botbeurt. Handmatige score en undo getest. Geen fysieke iPhone of echte dartworpen getest.
+
+BEPERKINGEN
+Geen getraind AI-model: de app gebruikt kleur/geometrie voor kalibratie en beeldverschillen/silhouetten voor darts. Het kan een dart missen of verkeerd scoren. Een leeg bord bij de eerste kalibratie blijft vereist; de app kan niet zelfstandig garanderen dat het oorspronkelijke referentiebeeld dartvrij is. De 20 moet bovenaan staan. Schaduwen, trillingen, overlap, scherp perspectief en automatische belichtingsaanpassingen kunnen fouten geven. Geen betrouwbare herkenning van volledig onzichtbare missers/bounce-outs. Geavanceerde instellingen bieden handmatige kalibratie, gevoeligheid en flight-richting. Alle beeldverwerking lokaal. 
