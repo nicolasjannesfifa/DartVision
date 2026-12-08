@@ -19,11 +19,13 @@ function detect(f,w,h){
  // p=[center x,y, image vector for board x, image vector for board y, perspective x,y].
  function map(p,x,y){let d=1+p[6]*x+p[7]*y;return [p[0]+(p[2]*x+p[4]*y)/d,p[1]+(p[3]*x+p[5]*y)/d]}
  const pairs=[];for(let i=0;i<20;i++)for(let offset of [-.22,0,.22]){let a=(i+offset)*Math.PI/10;let x=Math.sin(a),y=-Math.cos(a);for(let r of [.976,.606])pairs.push([x*r,y*r,i%2]);for(let r of [.91,.70,.52])pairs.push([x*r,y*r,2]);}
+ const edges=[];for(let i=0;i<20;i++){let a=(i+.5)*Math.PI/10;for(let r of [.976,.606])for(let sign of [-1,1]){let t=a+sign*.055;edges.push([Math.sin(t)*r,-Math.cos(t)*r,sign<0?i%2:(i+1)%2]);}}
  function valid(p){return p[2]>8&&p[5]>8&&Math.abs(p[6])+Math.abs(p[7])<.63&&p[2]*p[5]-p[3]*p[4]>180&&Math.abs(p[4])<p[5]*.9&&Math.abs(p[3])<p[2]*.9}
  function score(p){if(!valid(p))return -99;let a=0,b=0,c=0,nb=0,nc=0,na=0;for(let [x,y,k] of pairs){let [u,v]=map(p,x,y);if(k===2){c+=sample(ss,u,v);nc++}else{let right=sample(k?sg:sr,u,v),wrong=sample(k?sr:sg,u,v);a+=Math.max(right,wrong);b+=right-wrong;na++;nb++}}
  // The center should contain red, the bull surround green. Outer ring and triple ring must align together.
  let [u,v]=map(p,0,0),bull=sample(red,u,v);let gr=0;for(let i=0;i<8;i++){let t=i*Math.PI/4;let [x,y]=map(p,.067*Math.cos(t),.067*Math.sin(t));gr+=sample(green,x,y)}
- return a/na + .48*b/nb - .48*c/nc + .13*bull + .13*gr/8;
+ let edge=0;for(let [x,y,k] of edges){let [u,v]=map(p,x,y);edge+=sample(k?sg:sr,u,v)-sample(k?sr:sg,u,v);}
+ return a/na + .48*b/nb - .48*c/nc + .13*bull + .13*gr/8 + .20*edge/edges.length;
  }
  function optimize(seed,scales){let p=seed.slice(),best=score(p);for(let scale of scales){let steps=[Math.max(1,rx*.12)*scale,Math.max(1,ry*.12)*scale,Math.max(1,rx*.12)*scale,Math.max(1,ry*.12)*scale,Math.max(1,rx*.12)*scale,Math.max(1,ry*.12)*scale,.12*scale,.12*scale];for(let pass=0;pass<5;pass++){let improved=false;for(let j=0;j<8;j++){let base=p[j],bv=base,bs=best;for(let sign of [-1,1]){p[j]=base+steps[j]*sign;let s=score(p);if(s>bs+.00015){bs=s;bv=p[j]}}p[j]=bv;if(bs>best){best=bs;improved=true}}if(!improved)break}}return {p,best}}
  let candidates=[];for(let size of [1.02,1.12])for(let angle of [-.16,0,.16]){let p=[cx,cy,rx*size*Math.cos(angle),ry*size*Math.sin(angle),-rx*size*Math.sin(angle),ry*size*Math.cos(angle),0,0];candidates.push(optimize(p,[1,.55,.3]))}candidates.sort((a,b)=>b.best-a.best);let {p,best}=optimize(candidates[0].p,[.3,.16,.08,.04]);
@@ -41,5 +43,61 @@ function detect(f,w,h){
  if(Math.abs(p[4]/p[5])>.32)return {...result,ok:false,message:'Houd de telefoon rechter — het cijfer 20 moet bovenaan staan.'};
  return {...result,ok:true,message:'Bord herkend — houd de telefoon stil.'};
 }
-root.DartBoardVision={detect};if(typeof module!=='undefined')module.exports={detect};
+// V0.19: foreground validation for scoring only. No model or cloud service.
+const bluePixel=(f,i)=>{const j=i*3,r=f[j],g=f[j+1],b=f[j+2];return b>65&&b-r>28&&b-g>16;};
+function connected(arr,w,h,gap=2){const set=new Set(arr),out=[];while(set.size){const first=set.values().next().value,q=[first];set.delete(first);for(let n=0;n<q.length;n++){const i=q[n],x=i%w,y=(i/w)|0;for(let dy=-gap;dy<=gap;dy++)for(let dx=-gap;dx<=gap;dx++){if(x+dx<0||x+dx>=w||y+dy<0||y+dy>=h)continue;const j=i+dx+dy*w;if(set.delete(j))q.push(j);}}if(q.length>=5)out.push(q);}return out.sort((a,b)=>b.length-a.length);}
+function blueObject(f,w,h,region){const arr=[];for(let i of region)if(bluePixel(f,i))arr.push(i);if(arr.length<Math.max(18,region.length*.00013))return false;return connected(arr,w,h,1).some(g=>g.length>=Math.max(18,region.length*.00013));}
+const quant=(a,q)=>{a.sort((x,y)=>x-y);return a[Math.floor((a.length-1)*q)];};
+function physical({frame:f,previous:ref,empty,w,h,region,previousAlignment:a,emptyAlignment:b,threshold:th,min,direction,strictBlue=false}){
+ const raw=[],strong=new Set(),blues=new Set(),scale=Math.max(.65,Math.min(w,h)/540),t=Math.max(12,Math.round(th*.70)),rad=scale>1.3?2:1;
+ function distance(i,ref,al,neighbour=false){const x=i%w,y=(i/w)|0,j=i*3,px=x-al.dx,py=y-al.dy;if(px<0||px>=w||py<0||py>=h)return 0;let best=255,rr=neighbour?rad:0;for(let dy=-rr;dy<=rr;dy++)for(let dx=-rr;dx<=rr;dx++){const xx=px+dx,yy=py+dy;if(xx<0||xx>=w||yy<0||yy>=h)continue;const k=(yy*w+xx)*3,v=Math.max(Math.abs(f[j]-ref[k]-al.o[0]),Math.abs(f[j+1]-ref[k+1]-al.o[1]),Math.abs(f[j+2]-ref[k+2]-al.o[2]));if(v<best)best=v;}return best;}
+ // Only pixels not explained by the old board or the previous occupied board.
+ for(let i of region){const d=distance(i,ref,a);if(d<t)continue;const e=distance(i,empty,b);if(e<t)continue;const n=distance(i,ref,a,true),ne=distance(i,empty,b,true);if(n>=Math.max(9,t*.63)&&ne>=Math.max(9,t*.63)){raw.push(i);if(n>=Math.max(15,t)&&ne>=Math.max(15,t))strong.add(i);if(bluePixel(f,i))blues.add(i);}}
+ const minBlue=Math.max(5,Math.round(5*scale*scale)),hasBlue=blues.size>=minBlue;
+ if(raw.length<Math.max(10,min*.55))return {candidates:[],hasBlue,note:'Geen nieuw fysiek silhouet'};
+ if(raw.length>region.length*.10)return {candidates:[],hasBlue,note:'Te veel verspreide beeldverandering'};
+ const groups=connected(raw,w,h,Math.max(2,Math.round(2*scale))),candidates=[];
+ for(const group of groups.slice(0,12)){
+  if(group.length<Math.max(12,min*.55))continue;
+  const pts=group.map(i=>({i,x:i%w,y:(i/w)|0})), solid=pts.filter(p=>strong.has(p.i)), colored=pts.filter(p=>blues.has(p.i));
+  if(solid.length<Math.max(8,min*.36,group.length*.23))continue;
+  const hasColor=colored.length>=minBlue;if(strictBlue&&!hasColor)continue;
+  let mx=0,my=0;for(let p of pts){mx+=p.x;my+=p.y;}mx/=pts.length;my/=pts.length;
+  let xx=0,yy=0,xy=0;for(let p of pts){xx+=(p.x-mx)**2;yy+=(p.y-my)**2;xy+=(p.x-mx)*(p.y-my);}
+  if(xx+yy<1)continue;let angle=.5*Math.atan2(2*xy,xx-yy),ux=Math.cos(angle),uy=Math.sin(angle),anisotropy=Math.hypot(xx-yy,2*xy)/(xx+yy);
+  if(anisotropy<.26)continue;
+  if(hasColor){let bx=0,by=0;for(let p of colored){bx+=p.x;by+=p.y;}bx/=colored.length;by/=colored.length;let n=pts.filter(p=>!blues.has(p.i));if(n.length<Math.max(8,min*.3))continue;let sx=n.reduce((v,p)=>v+p.x,0)/n.length,sy=n.reduce((v,p)=>v+p.y,0)/n.length;
+   if(Math.hypot(bx-sx,by-sy)<7*scale)continue;
+   if((bx-sx)*ux+(by-sy)*uy<0){ux=-ux;uy=-uy;}
+   // The blue flight must actually be on the back of this same shaft.
+   if(((bx-sx)*ux+(by-sy)*uy)/Math.hypot(bx-sx,by-sy)<.55)continue;
+  }else if(direction&&ux*direction[0]+uy*direction[1]<0){ux=-ux;uy=-uy;}
+  const coords=pts.map(p=>({...p,t:p.x*ux+p.y*uy,n:-p.x*uy+p.y*ux})).sort((a,b)=>a.t-b.t);
+  let lo=quant(coords.map(p=>p.t),.005),hi=quant(coords.map(p=>p.t),.985),len=hi-lo;
+  if(len<Math.max(10,12*scale))continue;
+  const band=(l,r)=>coords.filter(p=>p.t>=lo+len*l&&p.t<=lo+len*r),width=p=>p.length>3?quant(p.map(q=>q.n),.9)-quant(p.map(q=>q.n),.1):0;
+  let front=band(-.04,.24),middle=band(.16,.55),rear=band(.68,1.04),fw=width(front),mw=width(middle),rw=width(rear);
+  if(!hasColor&&!direction){if(rw<fw){ux=-ux;uy=-uy;for(let p of coords){p.t=-p.t;p.n=-p.n;}coords.reverse();[lo,hi]=[-hi,-lo];front=band(-.04,.24);middle=band(.16,.55);rear=band(.68,1.04);fw=width(front);mw=width(middle);rw=width(rear);}if(rw<Math.max(4*scale,fw*1.35))continue;}
+  if(direction&&ux*direction[0]+uy*direction[1]<.15&&!hasColor)continue;
+  if(front.length<4||middle.length<5||rear.length<4)continue;
+  const shaft=band(0,.55).filter(p=>!blues.has(p.i));if(shaft.length<Math.max(8,min*.33))continue;
+  const bins=new Set(shaft.map(p=>Math.floor((p.t-lo)/Math.max(1,scale))));
+  if(bins.size<Math.max(5,len/scale*.23))continue;
+  if(fw>Math.max(7*scale,len*.26)||mw>Math.max(9*scale,len*.31))continue;
+  if(hasColor){const tail=colored.filter(p=>p.x*ux+p.y*uy>=lo+len*.48).length;if(tail<colored.length*.68)continue;}
+  else { // Reject uniform thin wire/edge and shapeless changes.
+   if(Math.max(mw,rw)<Math.max(3.2*scale,fw*1.15)||Math.max(mw,rw)<3.2*scale)continue;
+   if(rw<Math.max(4*scale,fw*1.25)&&mw<Math.max(4*scale,fw*1.45))continue;
+  }
+  // Use the narrow forward end, not the centroid of the flight or barrel.
+  const tipBand=shaft.filter(p=>p.t<=lo+Math.max(2.4*scale,len*.075));if(tipBand.length<2)continue;
+  const tipT=quant(tipBand.map(p=>p.t),.20),tipN=quant(tipBand.map(p=>p.n),.5);
+  const x=ux*tipT-uy*tipN,y=uy*tipT+ux*tipN;
+  const score=(hasColor?4:0)+anisotropy+Math.min(1.5,solid.length/group.length)+Math.min(1,bins.size/(len/scale*.55))+.2*Math.min(2,len/(20*scale));
+  candidates.push({x,y,group,blue:colored.length,score,shaft:shaft.length,shift:[b.dx,b.dy]});
+ }
+ candidates.sort((a,b)=>b.score-a.score||b.group.length-a.group.length);
+ return {candidates,hasBlue,note:candidates.length?'Fysieke dartvorm gevonden':hasBlue?'Flight gezien · dartpunt nog niet betrouwbaar':'Beeldverschil zonder overtuigende dartvorm'};
+}
+root.DartBoardVision={detect,physical,blueObject};if(typeof module!=='undefined')module.exports={detect,physical,blueObject};
 })(typeof window==='undefined'?globalThis:window);
