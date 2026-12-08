@@ -1,24 +1,11 @@
-DARTVISION V0.5 — startcontrole en dartdetectie (experimenteel)
+DARTVISION V0.6 — automatisch starten zonder tweede aanraking (bèta)
 
-UPDATE
-Pak de ZIP uit. Upload alle zeven bestanden in de map DartVision naar de hoofdmap van je bestaande GitHub-repository. Commit changes. Controleer de deployment via Actions. Sluit de iPhone-webapp volledig af en open de bestaande link opnieuw. Controleer bovenaan V0.5. De service-worker-cache is vernieuwd.
+UPDATE: Upload alle zeven bestanden in deze map naar de hoofdmap van je bestaande GitHub-repository. Commit changes. Controleer de deployment via Actions. Sluit de iPhone-webapp volledig af en open dezelfde link. Controleer V0.6.
 
-TEST
-1. Zet de ringverlichting aan en begin met een volledig leeg bord, 20 bovenaan. Kies Spel > Start met camera.
-2. Laat automatisch kalibreren. Controleer of de groene overlay op de double-, triple- en bull-ringen en sectorgrenzen ligt. Wacht op Klaar om te spelen. Kalibratie registreert geen darts.
-3. Druk Start spelen. Wacht tot GO! Gooi één dart. De startcontrole verifieert dat het beeld nog overeenkomt met de lege-bordreferentie. Bij een verandering: verwijder de darts/hand of kalibreer opnieuw.
-4. Gooi één dart, wacht enkele seconden. Controleer de score en de live detectietest op het scorebord. Als de dart niet wordt geregistreerd: laat de dart zitten en maak een screenshot met de diagnose, plus een screenshot van het camerabeeld. Gooi nog geen tweede dart voordat de eerste is herkend.
-5. Herhaal voor volgende darts. Verwijder alle darts en wacht tot de app automatisch de beurt wisselt. Miss/Beurt klaar blijven beschikbaar voor onzichtbare missers en bounce-outs.
+TEST: Zet ringverlichting aan. Maak het bord volledig leeg (20 bovenaan). Kies spel en Start met camera. Geef cameratoestemming indien nodig; stel zoom/hoek in. Laat de telefoon los. De app kalibreert, telt 3 seconden stabiel beeld af en controleert de bordgeometrie nogmaals. Bij beweging start het aftellen opnieuw. Wacht op GO en het scorebord voor je gooit. De app legt direct bij GO een nieuw referentiebeeld vast (mediaan van de laatste vijf stabiele beelden). Geen tweede startknop.
 
-VERANDERINGEN
-- Scoreherkenning wordt pas geactiveerd na Start spelen en lege-bordcontrole, niet tijdens kalibratie.
-- Een nieuw spel begint met een nieuwe kalibratie; herkalibratie pauzeert de cameradetectie.
-- Medianen voor globale RGB-belichtingsverschillen, gegroepeerde verschilpixels en drie opeenvolgende consistente dartkandidaten.
-- Live diagnose op het scorebord (fase, frames, beweging, gewijzigde pixels, geregistreerde darts en laatste gebeurtenis); melding bij stilstaand camerabeeld.
-- Kalibratie-overlay toont scoringsringen en sectorgrenzen voor visuele controle. Het geometrische kalibratiealgoritme is verder gelijk aan V0.4.
+Bij een fout: stuur een screenshot van de cameramelding of Live detectietest op het scorebord. Gooi eerst één dart en wacht een paar seconden.
 
-GETEST
-JavaScript-syntaxis; mobiele Chromium-simulatie met foto-camerastream: automatische kalibratie en expliciete start; aparte synthetische pixeltests: geen registratie vóór start, blokkering start bij afwijkend beeld, één registratie zonder dubbeltelling, drie darts, leeg bord en botbeurt. Handmatige score en undo getest. Geen fysieke iPhone of echte dartworpen getest.
+BEPERKINGEN: De startcontrole gebruikt hogere drempels voor normale cameraruis dan de dartdetectie. Geen AI-model; een leeg bord bij kalibratie blijft noodzakelijk en wordt niet zelfstandig gegarandeerd. De bestaande dartdetectie blijft experimenteel en kan echte darts missen of verkeerd scoren. Volledig onzichtbare missers/bounce-outs vereisen mogelijk handmatige invoer. Automatische herkalibratie is geen garantie tegen alle kleine camerabewegingen. Beeldverwerking lokaal.
 
-BEPERKINGEN
-Geen getraind AI-model: de app gebruikt kleur/geometrie voor kalibratie en beeldverschillen/silhouetten voor darts. Het kan een dart missen of verkeerd scoren. Een leeg bord bij de eerste kalibratie blijft vereist; de app kan niet zelfstandig garanderen dat het oorspronkelijke referentiebeeld dartvrij is. De 20 moet bovenaan staan. Schaduwen, trillingen, overlap, scherp perspectief en automatische belichtingsaanpassingen kunnen fouten geven. Geen betrouwbare herkenning van volledig onzichtbare missers/bounce-outs. Geavanceerde instellingen bieden handmatige kalibratie, gevoeligheid en flight-richting. Alle beeldverwerking lokaal. 
+GETEST: mobiele Chromium-simulatie met fotocamerastream: automatische kalibratie en start zonder tweede druk; synthetische pixeltests: beweging reset aftellen, kleine ruis blokkeert start niet, geen score vóór GO, drie dartregistraties, geen dubbeltelling, verwijderen en botbeurt, handmatige invoer en undo. Geen fysieke iPhone getest.
