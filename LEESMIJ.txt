@@ -1,5 +1,3 @@
-DartVision V0.13 – Cricket & beurtcorrectie
-Upload alle zeven bestanden naar je bestaande GitHub Pages repository.
-Tik na drie worpen op een dartvak om dart 1, 2 of 3 te corrigeren. Vul alle worpen in (of MISS), behalve bij een geldige vroege finish/bust. Sla op, haal de darts weg en wacht op GO. De camera detecteert het lege bord en controleert de kalibratie; geen verplichte knop na de beurt.
-Cricket: groot bord met marks /, X en omcirkelde X. Caller gebruikt geen checkout-melding bij Cricket.
-De automatische dartpuntclassificatie is behouden uit V0.12. Fysieke iPhone-test blijft nodig.
+DartVision V0.14 – Scorecorrectie & beurtwisseling
+Upload alle zeven bestanden naar GitHub Pages.
+Na correctie: sla de drie darts op, verwijder ze en wacht op GO. Camera en scores zijn afzonderlijk. Beurt klaar vraagt het afsluiten aan, maar de bot wacht op een bevestigd leeg bord. Optioneel noodherstel: bevestig zelf dat het bord volledig leeg is; camera controleert daarna de stabiliteit en bordpositie. Geen automatische timer om een beurt te forceren. Scoreclassificatie en Cricket-indeling behouden. Fysieke iPhone-test vereist.
