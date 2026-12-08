@@ -1,7 +1,5 @@
-DartVision V0.12 – One throw, one score
-
-Upload alle zeven bestanden naar de bestaande GitHub Pages-repository. Controleer V0.12. Begin met een leeg bord en wacht op GO. Wacht bij testen op bevestiging van elke dart voordat je de volgende gooit.
-
-V0.12 bewaart het volledige stabiele beeld na een geregistreerde dart. Losse delen van dat beeld worden niet opnieuw als nieuwe darts aangeboden. Een volgende registratie vereist een nieuwe beeldverandering buiten het eerder bezette gebied en voldoende nieuw silhouet. Dit kan zeer snelle worpen of vrijwel volledig overlappende darts missen. De leegbordcontrole en herkalibratie van V0.11 blijven behouden. Geen automatische timer-beurtwisseling.
-
-Diagnose: exporteer het JSON-log vóór herladen bij fouten. Geen getraind AI-model, geen fysieke iPhone-test.
+DartVision V0.13 – Cricket & beurtcorrectie
+Upload alle zeven bestanden naar je bestaande GitHub Pages repository.
+Tik na drie worpen op een dartvak om dart 1, 2 of 3 te corrigeren. Vul alle worpen in (of MISS), behalve bij een geldige vroege finish/bust. Sla op, haal de darts weg en wacht op GO. De camera detecteert het lege bord en controleert de kalibratie; geen verplichte knop na de beurt.
+Cricket: groot bord met marks /, X en omcirkelde X. Caller gebruikt geen checkout-melding bij Cricket.
+De automatische dartpuntclassificatie is behouden uit V0.12. Fysieke iPhone-test blijft nodig.
