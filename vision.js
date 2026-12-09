@@ -46,73 +46,80 @@ function detect(f,w,h){
 // V0.19: foreground validation for scoring only. No model or cloud service.
 const bluePixel=(f,i)=>{const j=i*3,r=f[j],g=f[j+1],b=f[j+2];return b>65&&b-r>28&&b-g>16;};
 function connected(arr,w,h,gap=2){const set=new Set(arr),out=[];while(set.size){const first=set.values().next().value,q=[first];set.delete(first);for(let n=0;n<q.length;n++){const i=q[n],x=i%w,y=(i/w)|0;for(let dy=-gap;dy<=gap;dy++)for(let dx=-gap;dx<=gap;dx++){if(x+dx<0||x+dx>=w||y+dy<0||y+dy>=h)continue;const j=i+dx+dy*w;if(set.delete(j))q.push(j);}}if(q.length>=5)out.push(q);}return out.sort((a,b)=>b.length-a.length);}
-function blueObject(f,w,h,region){const arr=[];for(let i of region)if(bluePixel(f,i))arr.push(i);if(arr.length<Math.max(18,region.length*.00013))return false;return connected(arr,w,h,1).some(g=>g.length>=Math.max(18,region.length*.00013));}
+function blueObject(f,w,h,region,ref=null,alignment={dx:0,dy:0}){const arr=[];for(let i of region){if(!bluePixel(f,i))continue;if(ref){let x=i%w-alignment.dx,y=(i/w|0)-alignment.dy;if(x>=0&&x<w&&y>=0&&y<h&&bluePixel(ref,y*w+x))continue;}arr.push(i);}if(arr.length<Math.max(18,region.length*.00013))return false;return connected(arr,w,h,1).some(g=>g.length>=Math.max(18,region.length*.00013));}
 const quant=(a,q)=>{a.sort((x,y)=>x-y);return a[Math.floor((a.length-1)*q)];};
-// V0.20: strong object seeds and weak, directional steel-tip evidence are separate.
-// A flight is a positive cue, never a prerequisite. Coordinates remain in the camera plane.
-function physical({frame:f,previous:ref,empty,w,h,region,previousAlignment:a,emptyAlignment:b,threshold:th,min,direction,preferBlue=false}){
- const scale=Math.max(.65,Math.min(w,h)/540),t=Math.max(11,th*.66),weak=Math.max(5,th*.30),size=w*h;
- const raw=[],color=[],strength=new Uint8Array(size),support=new Uint8Array(size),isBlue=new Uint8Array(size);
- function dist(i,r,al,rad=0){let x=i%w-al.dx,y=(i/w|0)-al.dy,j=i*3,best=255;if(x<0||x>=w||y<0||y>=h)return 0;for(let dy=-rad;dy<=rad;dy++)for(let dx=-rad;dx<=rad;dx++){let xx=x+dx,yy=y+dy;if(xx<0||xx>=w||yy<0||yy>=h)continue;let k=(yy*w+xx)*3;best=Math.min(best,Math.max(Math.abs(f[j]-r[k]-al.o[0]),Math.abs(f[j+1]-r[k+1]-al.o[1]),Math.abs(f[j+2]-r[k+2]-al.o[2])));}return best;}
- for(let i of region){let d=Math.min(dist(i,ref,a),dist(i,empty,b));if(d<weak)continue;strength[i]=d;let blue=bluePixel(f,i);if(blue){isBlue[i]=1;let x=i%w-a.dx,y=(i/w|0)-a.dy;if(x>=0&&x<w&&y>=0&&y<h&&bluePixel(ref,y*w+x))blue=false;}
-  if(d<t&&!blue)continue;let n=Math.min(dist(i,ref,a,1),dist(i,empty,b,1));support[i]=n;
-  if(n>=Math.max(7,t*.52)||blue&&d>=t){raw.push(i);if(blue&&d>=t)color.push(i);}
- }
- const hasBlue=color.length>=Math.max(5,5*scale*scale),candidates=[];
- if(raw.length<Math.max(8,min*.33))return {candidates,hasBlue,note:'Geen nieuw fysiek silhouet'};
- if(raw.length>region.length*.12)return {candidates,hasBlue,note:'Te veel verspreide beeldverandering'};
- const gap=Math.max(2,Math.round(3*scale)),groups=connected(raw,w,h,gap),blueGroups=connected(color,w,h,Math.max(1,Math.round(scale)));
- const pt=i=>({i,x:i%w,y:i/w|0});
- const center=ps=>[ps.reduce((s,p)=>s+p.x,0)/ps.length,ps.reduce((s,p)=>s+p.y,0)/ps.length];
- function axis(ps){let [x,y]=center(ps),xx=0,yy=0,xy=0;for(let p of ps){xx+=(p.x-x)**2;yy+=(p.y-y)**2;xy+=(p.x-x)*(p.y-y);}let ang=.5*Math.atan2(2*xy,xx-yy);return {x,y,ux:Math.cos(ang),uy:Math.sin(ang),shape:Math.hypot(xx-yy,2*xy)/Math.max(1,xx+yy)};}
- const width=ps=>ps.length>3?quant(ps.map(p=>p.n),.9)-quant(ps.map(p=>p.n),.1):0;
- function evaluate(group,flight=null){
-  if(group.length<Math.max(9,min*.38))return;
-  let pts=group.map(pt),colored=flight?flight.map(pt):pts.filter(p=>isBlue[p.i]),shaft=pts.filter(p=>!isBlue[p.i]),hasColor=colored.length>=Math.max(5,4*scale*scale);
-  if(shaft.length<Math.max(7,min*.25))return;
-  let ax=axis(shaft),all=axis(pts),ux=ax.ux,uy=ax.uy;if(ax.shape<.30){ux=all.ux;uy=all.uy;}if(Math.max(ax.shape,all.shape)<.25)return;
-  let fc=hasColor?center(colored):null,sc=center(shaft);
-  if(fc){let vx=fc[0]-sc[0],vy=fc[1]-sc[1],l=Math.hypot(vx,vy);if(l<5*scale)return;if(vx*ux+vy*uy<0){ux=-ux;uy=-uy;}
-   if((vx*ux+vy*uy)/l<.58){ux=vx/l;uy=vy/l;}
-  }
-  let projected=shaft.map(p=>({...p,t:p.x*ux+p.y*uy,n:-p.x*uy+p.y*ux}));let lo=quant(projected.map(p=>p.t),.015),hi=quant(projected.map(p=>p.t),.985),len=hi-lo;
-  if(len<Math.max(7,8*scale))return;
-  if(!fc){let front=projected.filter(p=>p.t<lo+len*.28),rear=projected.filter(p=>p.t>hi-len*.28),fw=width(front),rw=width(rear);
-   let shapeKnown=Math.abs(fw-rw)>1.3*scale&&Math.max(fw,rw)>Math.min(fw,rw)*1.3;
-   if(!shapeKnown&&(!direction||Math.abs(ux*direction[0]+uy*direction[1])<.28))return;
-   if(direction&&Math.abs(ux*direction[0]+uy*direction[1])>=.55?ux*direction[0]+uy*direction[1]<0:fw>rw){ux=-ux;uy=-uy;for(let q of projected){q.t=-q.t;q.n=-q.n;}[lo,hi]=[-hi,-lo];}
-  }
-  // Fit the center line to non-blue shaft/barrel, avoiding a displaced broad flight.
-  let n0=quant(projected.map(p=>p.n),.5),near=projected.filter(p=>Math.abs(p.n-n0)<=Math.max(3*scale,len*.13));if(near.length<7)return;
-  lo=quant(near.map(p=>p.t),.01);hi=quant(near.map(p=>p.t),.99);len=hi-lo;if(len<7*scale)return;
-  let bins=new Set(near.map(p=>Math.floor((p.t-lo)/Math.max(1,scale))));if(bins.size<Math.max(5,len/scale*.28))return;
-  let bw=width(near.filter(p=>p.t>lo+len*.20&&p.t<lo+len*.85));
-  if(!fc&&bw<Math.max(2.4*scale,2.1))return; // reject uniform thin wires without flight or barrel
-  if(width(projected)>Math.max(12*scale,len*.70))return;
-  let end=near.filter(p=>p.t<=lo+Math.max(2.2*scale,len*.10));if(!end.length)return;
-  let nt=quant(end.map(p=>p.n),.5),baseT=quant(end.map(p=>p.t),.15),tipT=baseT,tipN=nt;
-  // Walk past the barrel along the projected shaft. Thin steel pixels are not required
-  // to survive the neighbourhood filter. Require consecutive local evidence, never
-  // an unconditional length offset. Stop after a short gap or at the search limit.
-  let trace=[],last=0,miss=0,run=0,maxRun=0,limit=Math.min(48*scale,Math.max(7*scale,len*.70)),half=Math.max(1,Math.round(scale*1.5));
-  for(let k=1;k<=limit;k++){let tt=baseT-k,best=0,bn=nt,bi=-1;
-   for(let j=-half;j<=half;j++){let nn=nt+j,x=Math.round(ux*tt-uy*nn),y=Math.round(uy*tt+ux*nn);if(x<0||x>=w||y<0||y>=h)continue;let i=y*w+x,v=strength[i];if(isBlue[i])continue;if(v>best){best=v;bn=nn;bi=i;}}
-   if(best>=weak&&bi>=0){trace.push(bi);last=k;tipN=bn;run++;maxRun=Math.max(run,maxRun);miss=0;}else{run=0;if(++miss>Math.max(2,Math.round(2*scale)))break;}
-  }
-  if(last>=2&&maxRun>=2&&trace.length>=Math.max(2,last*.62)){tipT=baseT-last;tipN=nt;}else{trace=[];tipN=nt;}
-  let x=ux*tipT-uy*tipN,y=uy*tipT+ux*tipN,baseX=ux*baseT-uy*nt,baseY=uy*baseT+ux*nt;
-  let score=(fc?3+(preferBlue?.5:0):0)+Math.max(ax.shape,all.shape)+Math.min(1.5,bins.size/(len/scale*.60))+.35*Math.min(2,len/(20*scale))+(trace.length?.4:0);
-  candidates.push({x,y,baseX,baseY,flightX:fc?.[0]??null,flightY:fc?.[1]??null,group:[...new Set([...group,...trace])],blue:colored.length,score,shaft:near.length,trace:trace.length,shift:[b.dx,b.dy]});
- }
- for(let g of groups.slice(0,14))evaluate(g);
- // Reconnect a new flight with a nearby separate barrel/shaft. This also helps
- // clustered darts where the temporal difference exposes only part of the dart.
- for(let bg of blueGroups.slice(0,8)){if(bg.length<Math.max(5,4*scale*scale))continue;let fc=center(bg.map(pt));if(candidates.some(c=>c.flightX!==null&&Math.hypot(c.flightX-fc[0],c.flightY-fc[1])<7*scale))continue;
-  let options=groups.filter(g=>g.length>=8).map(g=>{let non=g.filter(i=>!isBlue[i]);if(non.length<7)return null;let ps=non.map(pt),ax=axis(ps),c=center(ps),d=Math.hypot(c[0]-fc[0],c[1]-fc[1]),perp=Math.abs((fc[0]-c[0])*ax.uy-(fc[1]-c[1])*ax.ux);return {g,non,d,perp,shape:ax.shape};}).filter(q=>q&&q.d>=5*scale&&q.d<=100*scale&&q.perp<=Math.max(5*scale,q.d*.28)&&q.shape>.38).sort((a,b)=>a.d+a.perp*3-b.d-b.perp*3);
-  if(options.length)evaluate([...new Set([...options[0].non,...bg])],bg);
- }
- candidates.sort((a,b)=>b.score-a.score||b.group.length-a.group.length);
- return {candidates,hasBlue,note:candidates.length?'Dartvorm + puntspoor gevonden':hasBlue?'Flight gezien · zoek naar schacht/punt':'Geen overtuigende fysieke dartvorm'};
+// V0.21: line-first foreground analysis. Flight colour locates a possible tail,
+// never substitutes for independent, elongated non-flight evidence.
+function photometric(f,ref,w,h,region,alignment){
+ const dx=alignment.dx||0,dy=alignment.dy||0,gain=[],offset=[];
+ for(let c=0;c<3;c++){
+  const buckets=Array.from({length:8},()=>[]),stride=Math.max(1,Math.floor(region.length/3000));
+  for(let k=0;k<region.length;k+=stride){let i=region[k],x=i%w-dx,y=(i/w|0)-dy;if(x<0||x>=w||y<0||y>=h)continue;let a=ref[(y*w+x)*3+c],b=f[i*3+c];if(a<12||a>242||b<5||b>250)continue;buckets[a>>5].push([a,b]);}
+  const med=a=>quant(a,.5),knots=buckets.filter(q=>q.length>=18).map(q=>[med(q.map(p=>p[0])),med(q.map(p=>p[1]))]);
+  let slopes=[];for(let i=0;i<knots.length;i++)for(let j=i+1;j<knots.length;j++)if(knots[j][0]-knots[i][0]>=55)slopes.push((knots[j][1]-knots[i][1])/(knots[j][0]-knots[i][0]));
+  let g=slopes.length?clamp(med(slopes),.70,1.35):1, o=knots.length?clamp(med(knots.map(p=>p[1]-g*p[0])),-55,55):(alignment.o?.[c]||0);gain.push(g);offset.push(o);
+ }return {...alignment,dx,dy,gain,o:offset};
 }
-root.DartBoardVision={detect,physical,blueObject};if(typeof module!=='undefined')module.exports={detect,physical,blueObject};
+function physical({frame:f,previous:ref,empty,w,h,region,previousAlignment:a,emptyAlignment:b,threshold:th,min,direction,preferBlue=false}){
+ const s=Math.max(.65,Math.min(w,h)/540),size=w*h,weak=Math.max(7,th*.38),strong=Math.max(14,th*.78);
+ a=photometric(f,ref,w,h,region,a);b=photometric(f,empty,w,h,region,b);
+ const delta=new Uint8Array(size),solid=new Uint8Array(size),blue=new Uint8Array(size),newBlue=[],non=[],raw=[];
+ function dist(i,r,al,rad=0){let x=i%w-al.dx,y=(i/w|0)-al.dy,j=i*3,best=255;if(x<0||x>=w||y<0||y>=h)return 0;for(let v=-rad;v<=rad;v++)for(let u=-rad;u<=rad;u++){let xx=x+u,yy=y+v;if(xx<0||xx>=w||yy<0||yy>=h)continue;let k=(yy*w+xx)*3;best=Math.min(best,Math.max(Math.abs(f[j]-clamp(r[k]*al.gain[0]+al.o[0],0,255)),Math.abs(f[j+1]-clamp(r[k+1]*al.gain[1]+al.o[1],0,255)),Math.abs(f[j+2]-clamp(r[k+2]*al.gain[2]+al.o[2],0,255))));}return best;}
+ for(let i of region){let d=Math.min(dist(i,ref,a),dist(i,empty,b));if(d<weak)continue;delta[i]=d;let c=bluePixel(f,i);if(c)blue[i]=1;let x=i%w-a.dx,y=(i/w|0)-a.dy,oldBlue=x>=0&&x<w&&y>=0&&y<h&&bluePixel(ref,y*w+x);if(d<strong)continue;
+  if(c){if(!oldBlue){newBlue.push(i);raw.push(i);}continue;}if(oldBlue)continue;
+  let n=Math.min(dist(i,ref,a,1),dist(i,empty,b,1));if(n>=Math.max(7,strong*.48)){solid[i]=n;non.push(i);raw.push(i);}
+ }
+ const candidates=[],hasBlue=newBlue.length>=8*s*s;
+ if(raw.length>region.length*.10)return {candidates,hasBlue,note:'Verspreide verandering · wacht op stabiel beeld'};
+ const pt=i=>({i,x:i%w,y:i/w|0}),center=ps=>[ps.reduce((t,p)=>t+p.x,0)/ps.length,ps.reduce((t,p)=>t+p.y,0)/ps.length];
+ const gap=Math.max(2,Math.round(3*s)),clusters=connected(non,w,h,gap),flights=connected(newBlue,w,h,Math.max(1,Math.round(s))).filter(g=>g.length>=8*s*s).slice(0,12).map(g=>({g,c:center(g.map(pt))}));
+ function pca(ps){let [x,y]=center(ps),xx=0,yy=0,xy=0;for(let p of ps){xx+=(p.x-x)**2;yy+=(p.y-y)**2;xy+=(p.x-x)*(p.y-y);}let ang=.5*Math.atan2(2*xy,xx-yy);return {x,y,ux:Math.cos(ang),uy:Math.sin(ang),shape:Math.hypot(xx-yy,2*xy)/Math.max(1,xx+yy)};}
+ const bin=Math.max(1.5,2*s), minLen=Math.max(15,19*s), minCore=Math.max(30,Math.round(36*s*s),min*.65);
+ function fit(g,flight=null){
+  let ps=g.map(pt);if(ps.length<minCore)return;
+  let ax=pca(ps);if(ax.shape<.50)return;
+  let {ux,uy}=ax,fc=flight?.c||null;
+  // Project actual non-blue pixels, not a vector from the centre of a flight.
+  const project=()=>ps.map(p=>({...p,t:p.x*ux+p.y*uy,n:-p.x*uy+p.y*ux}));
+  let q=project(),n0=quant(q.map(p=>p.n),.5),lo=quant(q.map(p=>p.t),.02),hi=quant(q.map(p=>p.t),.98),len=hi-lo;
+  if(len<minLen)return;
+  // Choose only an aligned flight at the shaft end, never an arbitrary nearby blob.
+  function flightFit(z){let t=z.c[0]*ux+z.c[1]*uy,n=-z.c[0]*uy+z.c[1]*ux,near=Math.min(Math.abs(t-lo),Math.abs(t-hi));return Math.abs(n-n0)<=Math.max(8*s,len*.13)&&near<=Math.max(24*s,len*.60)&&Math.min(t-lo,hi-t)<=len*.23;}
+  if(flight&&!flightFit(flight))return;
+  if(!flight){flight=flights.filter(flightFit).sort((a,b)=>Math.hypot(a.c[0]-ax.x,a.c[1]-ax.y)-Math.hypot(b.c[0]-ax.x,b.c[1]-ax.y))[0]||null;fc=flight?.c||null;}
+  const width=z=>z.length>=4?quant(z.map(p=>p.n),.90)-quant(z.map(p=>p.n),.10):0;
+  let flip=false;if(fc){flip=fc[0]*ux+fc[1]*uy<(lo+hi)/2;}else{let fw=width(q.filter(p=>p.t<lo+Math.min(len*.14,8*s))),rw=width(q.filter(p=>p.t>hi-Math.min(len*.14,8*s)));let taper=Math.abs(fw-rw)>1.4*s&&Math.max(fw,rw)>Math.min(fw,rw)*1.35;if(taper)flip=fw>rw;else if(direction&&Math.abs(ux*direction[0]+uy*direction[1])>.70)flip=ux*direction[0]+uy*direction[1]<0;else return;}
+  if(flip){ux=-ux;uy=-uy;q=project();n0=-n0;[lo,hi]=[-hi,-lo];}
+  // Robust median centre line, then a second local fit to remove merged off-axis pixels.
+  let half=Math.max(3*s,Math.min(8*s,len*.10)),core=q.filter(p=>Math.abs(p.n-n0)<=half);if(core.length<minCore||core.length<ps.length*.48)return;
+  lo=quant(core.map(p=>p.t),.01);hi=quant(core.map(p=>p.t),.99);len=hi-lo;if(len<minLen)return;
+  let counts=new Map();for(let p of core){let k=Math.floor((p.t-lo)/bin);counts.set(k,(counts.get(k)||0)+1);}let nb=Math.ceil(len/bin),occupied=0,run=0,longest=0;for(let k=0;k<=nb;k++){if((counts.get(k)||0)>=2){occupied++;run++;longest=Math.max(longest,run)}else run=0;}
+  let bw=width(core.filter(p=>p.t>lo+len*.20&&p.t<lo+len*.85));if(occupied<nb*.53||longest<Math.min(6,nb*.45)||bw<Math.max(2.1,2.4*s)||width(q)>Math.max(13*s,len*.55))return;
+  // Reject flight fragments: core must extend well beyond the flight boundary.
+  if(fc){let tail=fc[0]*ux+fc[1]*uy,fp=flight.g.map(i=>(i%w)*ux+(i/w|0)*uy),fstart=quant(fp,.08),outside=core.filter(p=>p.t<fstart-2*s);if(tail-lo<minLen||outside.length<minCore*.70||fstart-lo<minLen*.75)return;}
+  // Find the narrow end independently and follow weak but coherent pixels along
+  // the measured shaft axis. A small gap is allowed, but never invent a tip.
+  let front=core.filter(p=>p.t<=lo+Math.max(3*s,len*.13));let nt=quant(front.map(p=>p.n),.5),baseT=quant(front.map(p=>p.t),.10),tipT=baseT;
+  let trace=[],last=0,miss=0,consecutive=0,maxRun=0,limit=Math.min(48*s,Math.max(12*s,len*.8));
+  for(let k=1;k<=limit;k++){let tt=baseT-k,bi=-1,best=0;for(let j=-Math.ceil(s);j<=Math.ceil(s);j++){let nn=nt+j,x=Math.round(ux*tt-uy*nn),y=Math.round(uy*tt+ux*nn);if(x<1||x>=w-1||y<1||y>=h-1)continue;let i=y*w+x;if(blue[i])continue;let v=delta[i];if(v>best){best=v;bi=i;}}
+   if(best>=weak&&bi>=0){trace.push(bi);last=k;miss=0;consecutive++;maxRun=Math.max(maxRun,consecutive);}else{consecutive=0;if(++miss>Math.max(3,Math.round(3*s)))break;}}
+  if(last>=3*s&&maxRun>=3&&trace.length>=last*.65)tipT=baseT-last;else trace=[];
+  let x=ux*tipT-uy*nt,y=uy*tipT+ux*nt,baseX=ux*baseT-uy*nt,baseY=uy*baseT+ux*nt;
+  let shaft=core.length,blueCount=flight?.g.length||0;
+  // Score independent evidence first. A colour cue contributes at most 0.35.
+  let score=ax.shape+2*occupied/(nb+1)+Math.min(2,len/(30*s))+Math.min(1,shaft/(100*s*s))+(trace.length?.45:0)+(fc?.35:0);
+  let group=[...new Set([...core.map(p=>p.i),...(flight?.g||[]),...trace])];
+  candidates.push({x,y,baseX,baseY,flightX:fc?.[0]??null,flightY:fc?.[1]??null,group,blue:blueCount,shaft,score,trace:trace.length,axisSpan:len,axisCoverage:occupied/(nb+1),shift:[b.dx,b.dy]});
+ }
+ // Independent non-blue components are the primary hypotheses. Additional joined
+ // fragments are considered only when the line fit, coverage and tail tests pass.
+ for(let g of clusters.slice(0,24))fit(g);
+ for(let g of connected(raw,w,h,gap).slice(0,14)){let n=g.filter(i=>solid[i]);if(n.length>=minCore)fit(n);}
+ // Split merged clusters by testing narrow strips between real shaft components
+ // and nearby flight centres; reject strips that don't have a real shaft.
+ for(let fl of flights){for(let g of clusters.slice(0,16)){if(g.length<minCore*.6)continue;let ps=g.map(pt),c=center(ps),dx=fl.c[0]-c[0],dy=fl.c[1]-c[1],d=Math.hypot(dx,dy);if(d<12*s||d>145*s)continue;let ux=dx/d,uy=dy/d,ax=pca(ps);if(ax.shape>.45&&Math.abs(ux*ax.ux+uy*ax.uy)<.82)continue;let strip=non.filter(i=>{let x=i%w-fl.c[0],y=(i/w|0)-fl.c[1],t=-(x*ux+y*uy);return t>=0&&t<Math.min(240*s,d*2.7+28*s)&&Math.abs(-x*uy+y*ux)<=Math.max(5*s,d*.065);});if(strip.length>=minCore)fit(strip,fl);}}
+ candidates.sort((a,b)=>b.score-a.score||b.shaft-a.shaft);let unique=[];for(let p of candidates){if(unique.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<4*s&&(p.flightX==null||q.flightX==null||Math.hypot(p.flightX-q.flightX,p.flightY-q.flightY)<9*s)))continue;unique.push(p);}
+ return {candidates:unique,hasBlue,note:unique.length?'Onafhankelijke dartas + punt gevonden':hasBlue?'Flight gezien · onvoldoende bewijs voor dartas':'Geen nieuwe overtuigende dartas'};
+}
+root.DartBoardVision={detect,physical,blueObject,photometric};if(typeof module!=='undefined')module.exports={detect,physical,blueObject,photometric};
 })(typeof window==='undefined'?globalThis:window);
