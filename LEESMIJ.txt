@@ -1,6 +1,11 @@
-DartVision V0.24 – Classic
-Upload alle zeven bestanden naar dezelfde GitHub Pages repository (repository-root). Overschrijf bestaande bestanden. De oude ai-*.js bestanden mogen weg; deze versie laadt ze niet. Herlaad de pagina en controleer V0.24 · Classic.
+DartVision V0.25 — V12 Engine / moderne interface
 
-Bewuste rollback: de originele V0.18 camera- en scoreherkenning, gebaseerd op de V0.16 detector, zonder AI-inferentie. Detectie-instellingen, timing, beurtwisseling en bordleegdetectie zijn ongewijzigd. Homepage, Cricket, scorecorrecties, pauzeren en opgeslagen wedstrijden blijven. Checkout-caller uit V0.20 behouden; optionele diagnostische export van lege/huidige/stabiele camerabeelden. Bestaande localStorage-sleutels blijven ongewijzigd.
+Upload alle zeven bestanden naar de hoofdmap van dezelfde GitHub Pages repository.
+Open de website opnieuw met Cmd+Shift+R; controleer V0.25 bovenaan.
 
-Test een nieuw 501-spel met leeg bord, vaste camera, normale gevoeligheid, 1× zoom indien het volledige scoringsgebied zichtbaar is. Gooi in normaal tempo. Werkelijke nauwkeurigheid en snelheid op iPhone/Mac zijn niet gevalideerd; oude fouten in puntlokalisatie kunnen terugkomen.
+Normale automatische worpen: oorspronkelijke V0.12 detectielus, kalibratie en puntberekening. 960px maximale verwerking, 120ms interval, originele gevoeligheidsdrempels. Geen AI of externe afhankelijkheden.
+De V0.24 homepage, wedstrijdenbibliotheek, pauze/hervat, scorecorrectie, Cricket, bot, checkout-caller, camera-zoom, herkalibratie/noodherstel en diagnose blijven behouden. Bij handmatige scorecorrectie/beurt afsluiten gebruikt de app de afzonderlijke V0.24 correctielogica.
+De bestaande opslagkeys blijven behouden.
+
+Start met Normaal, 1x digitale zoom en een leeg bord. Verander de vaste cameraopstelling niet.
+De nauwkeurigheid van de fysieke camera is niet opnieuw gevalideerd.
