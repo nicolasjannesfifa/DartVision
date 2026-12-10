@@ -1,11 +1,4 @@
-DartVision V0.25 — V12 Engine / moderne interface
-
-Upload alle zeven bestanden naar de hoofdmap van dezelfde GitHub Pages repository.
-Open de website opnieuw met Cmd+Shift+R; controleer V0.25 bovenaan.
-
-Normale automatische worpen: oorspronkelijke V0.12 detectielus, kalibratie en puntberekening. 960px maximale verwerking, 120ms interval, originele gevoeligheidsdrempels. Geen AI of externe afhankelijkheden.
-De V0.24 homepage, wedstrijdenbibliotheek, pauze/hervat, scorecorrectie, Cricket, bot, checkout-caller, camera-zoom, herkalibratie/noodherstel en diagnose blijven behouden. Bij handmatige scorecorrectie/beurt afsluiten gebruikt de app de afzonderlijke V0.24 correctielogica.
-De bestaande opslagkeys blijven behouden.
-
-Start met Normaal, 1x digitale zoom en een leeg bord. Verander de vaste cameraopstelling niet.
-De nauwkeurigheid van de fysieke camera is niet opnieuw gevalideerd.
+DartVision V0.26 — handmatige vierpuntskalibratie / V12 Engine
+Upload de zeven bestanden naar dezelfde GitHub Pages repository. Cmd+Shift+R; controleer V0.26.
+Camera starten met een leeg bord. Klik exact in het midden (niet de buitenrand) van D20, D6, D3 en D11. Controleer het groene raster, bevestig en wacht op GO. Bij twijfel: Vorig punt of 4 punten opnieuw. Automatisch zoeken blijft optioneel.
+Handmatige punten komen overeen met 166 mm van de bull; de buitenrand blijft 170 mm. De V0.25/V0.12-detectiemotor, scoregrenzen, interval, spelmotor en opslag blijven gelijk. Auto-richting wordt afgeleid van de handmatige projectie. Tijdens normaal spel worden de handmatige punten niet door automatische ringdetectie overschreven. Als je de camera verplaatst: pauzeer en hervat, met een leeg bord, en kalibreer opnieuw. Noodherstel hergebruikt de handmatige geometrie alleen als het achtergrondbeeld overeenkomt.
